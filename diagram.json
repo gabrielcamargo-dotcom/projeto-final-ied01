@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "author": "Gabriel Camargo",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -10, "left": -180, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": -50, "left": 230, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led2", "top": 40, "left": 230, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "led3", "top": 130, "left": 230, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 0, "left": 140, "attrs": { "value": "330" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 90, "left": 140, "attrs": { "value": "330" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 180, "left": 140, "attrs": { "value": "330" } },
+    {
+      "type": "board-ssd1306",
+      "id": "oled1",
+      "top": -170,
+      "left": 0,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnReset",
+      "top": 140,
+      "left": -180,
+      "attrs": { "color": "blue", "label": "RESET 86", "xray": "1" }
+    }
+  ],
+  "connections": [
+    [ "pot1:VCC", "esp:3V3", "red", [ "v18.3", "h44.6", "v86.4", "h187.7" ] ],
+    [ "pot1:GND", "esp:GND.1", "black", [ "v37.5", "h45.4", "v38.4", "h48", "v14.6" ] ],
+    [ "pot1:SIG", "esp:D34", "orange", [ "v27.9", "h73.8", "v-33.3" ] ],
+    [ "esp:D25", "r1:1", "green", [] ],
+    [ "r1:2", "led1:A", "green", [] ],
+    [ "led1:C", "esp:GND.1", "black", [ "h-33.8", "v161.6", "h-109.9" ] ],
+    [ "esp:D26", "r2:1", "gold", [] ],
+    [ "r2:2", "led2:A", "gold", [] ],
+    [ "led2:C", "esp:GND.1", "black", [ "v42.8", "h-24.2", "v24.2" ] ],
+    [ "esp:D27", "r3:1", "red", [] ],
+    [ "r3:2", "led3:A", "red", [] ],
+    [ "led3:C", "esp:GND.1", "black", [ "v-18.4", "h-143.7" ] ],
+    [ "oled1:VCC", "esp:3V3", "red", [ "v-18.86", "h77.18", "v345.6", "h-23.5" ] ],
+    [ "oled1:GND", "esp:GND.1", "black", [ "v-28.46", "h96.23", "v341" ] ],
+    [ "oled1:SDA", "esp:D21", "blue", [ "h-105.3", "v125.14", "h139.7" ] ],
+    [ "oled1:SCL", "esp:D22", "purple", [ "v-9.26", "h96.53", "v105.6", "h-52.3" ] ],
+    [ "btnReset:1.l", "esp:D18", "cyan", [ "h-31.2", "v-172.2", "h163.2", "v96", "h149.3" ] ],
+    [ "btnReset:2.l", "esp:GND.1", "black", [ "v58.4", "h160.8", "v-81.4" ] ]
+  ],
+  "dependencies": {}
+}

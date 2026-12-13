@@ -1,0 +1,404 @@
+[
+  {
+    "id": "flow1",
+    "type": "tab",
+    "label": "IED-01 SPCS",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "broker1",
+    "type": "mqtt-broker",
+    "name": "EMQX publico",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "db1",
+    "type": "sqlitedb",
+    "db": "ied01.sqlite",
+    "mode": "RWC"
+  },
+  {
+    "id": "base1",
+    "type": "ui-base",
+    "name": "SPCS",
+    "path": "/dashboard",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "theme1",
+    "type": "ui-theme",
+    "name": "Default",
+    "colors": {
+      "surface": "#111827",
+      "primary": "#60a5fa",
+      "bgPage": "#0b1220",
+      "groupBg": "#111827",
+      "groupOutline": "#334155"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "page1",
+    "type": "ui-page",
+    "name": "IED-01",
+    "ui": "base1",
+    "path": "/ied01",
+    "icon": "home",
+    "layout": "grid",
+    "theme": "theme1",
+    "order": 1,
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "visible": true,
+    "disabled": false
+  },
+  {
+    "id": "group1",
+    "type": "ui-group",
+    "name": "Supervisao",
+    "page": "page1",
+    "width": "12",
+    "height": "1",
+    "order": 1,
+    "showTitle": false,
+    "visible": true,
+    "disabled": false
+  },
+  {
+    "id": "mt",
+    "type": "mqtt in",
+    "z": "flow1",
+    "name": "telemetria",
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "parse"
+      ]
+    ],
+    "topic": "utfpr/gvc/ied01/telemetria",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker1",
+    "nl": false,
+    "rap": true,
+    "rh": 0
+  },
+  {
+    "id": "me",
+    "type": "mqtt in",
+    "z": "flow1",
+    "name": "eventos",
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "event"
+      ]
+    ],
+    "topic": "utfpr/gvc/ied01/eventos",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker1",
+    "nl": false,
+    "rap": true,
+    "rh": 0
+  },
+  {
+    "id": "parse",
+    "type": "function",
+    "z": "flow1",
+    "name": "Validar telemetria",
+    "x": 350,
+    "y": 100,
+    "wires": [
+      [
+        "chart"
+      ],
+      [
+        "panel"
+      ],
+      [
+        "sql"
+      ]
+    ],
+    "outputs": 3,
+    "func": "let d; try { d = typeof msg.payload === \"string\" || Buffer.isBuffer(msg.payload) ? JSON.parse(msg.payload.toString()) : msg.payload; } catch(e) { return null; }\nif (!d || !Number.isFinite(d.corrente)) return null;\nlet s = String(d.estado).replace(/[^A-Z0-9 ]/g, \"\");\nreturn [{payload:d.corrente,topic:\"Corrente\"},{payload:d},{topic:\"INSERT INTO medicoes(corrente,estado) VALUES (\"+d.corrente+\",'\"+s+\"')\"}];"
+  },
+  {
+    "id": "event",
+    "type": "function",
+    "z": "flow1",
+    "name": "Registrar evento",
+    "x": 350,
+    "y": 300,
+    "wires": [
+      [
+        "sql"
+      ],
+      [
+        "refresh"
+      ]
+    ],
+    "outputs": 2,
+    "func": "let d; try { d = typeof msg.payload === \"string\" || Buffer.isBuffer(msg.payload) ? JSON.parse(msg.payload.toString()) : msg.payload; } catch(e) { return null; }\nif (!d || !Number.isFinite(d.corrente)) return null;\nlet e=String(d.evento).replace(/[^A-Z0-9 _-]/g, \"\");\nreturn [{topic:\"INSERT INTO eventos(evento,corrente) VALUES ('\"+e+\"',\"+d.corrente+\")\"},{payload:e+\" | \"+d.corrente+\" A\"}];"
+  },
+  {
+    "id": "sql",
+    "type": "sqlite",
+    "z": "flow1",
+    "name": "SQLite IED",
+    "x": 650,
+    "y": 300,
+    "wires": [
+      [
+        "debug"
+      ]
+    ],
+    "mydb": "db1",
+    "sqlquery": "msg.topic",
+    "sql": ""
+  },
+  {
+    "id": "debug",
+    "type": "debug",
+    "z": "flow1",
+    "name": "Resultado SQL",
+    "x": 850,
+    "y": 300,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "init1",
+    "type": "inject",
+    "z": "flow1",
+    "name": "Criar medicoes",
+    "x": 180,
+    "y": 400,
+    "wires": [
+      [
+        "sql"
+      ]
+    ],
+    "props": [
+      {
+        "p": "topic",
+        "v": "CREATE TABLE IF NOT EXISTS medicoes (id INTEGER PRIMARY KEY, horario TEXT DEFAULT CURRENT_TIMESTAMP, corrente REAL, estado TEXT)",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 0.5,
+    "topic": "CREATE TABLE IF NOT EXISTS medicoes (id INTEGER PRIMARY KEY, horario TEXT DEFAULT CURRENT_TIMESTAMP, corrente REAL, estado TEXT)"
+  },
+  {
+    "id": "init2",
+    "type": "inject",
+    "z": "flow1",
+    "name": "Criar eventos",
+    "x": 180,
+    "y": 450,
+    "wires": [
+      [
+        "sql"
+      ]
+    ],
+    "props": [
+      {
+        "p": "topic",
+        "v": "CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY, horario TEXT DEFAULT CURRENT_TIMESTAMP, evento TEXT, corrente REAL)",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 0.5,
+    "topic": "CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY, horario TEXT DEFAULT CURRENT_TIMESTAMP, evento TEXT, corrente REAL)"
+  },
+  {
+    "id": "query",
+    "type": "inject",
+    "z": "flow1",
+    "name": "Consultar eventos",
+    "x": 180,
+    "y": 500,
+    "wires": [
+      [
+        "sqlquery"
+      ]
+    ],
+    "props": [
+      {
+        "p": "topic",
+        "v": "SELECT * FROM eventos ORDER BY id DESC LIMIT 20",
+        "vt": "str"
+      }
+    ],
+    "repeat": "5",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 2,
+    "topic": "SELECT * FROM eventos ORDER BY id DESC LIMIT 20"
+  },
+  {
+    "id": "chart",
+    "type": "ui-chart",
+    "z": "flow1",
+    "name": "Historico",
+    "x": 650,
+    "y": 110,
+    "wires": [
+      []
+    ],
+    "group": "group1",
+    "order": 2,
+    "width": 12,
+    "height": 5,
+    "label": "Historico de corrente (A)",
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "yAxisLabel": "A",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "action": "append",
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": false,
+    "removeOlder": 10,
+    "removeOlderUnit": "60",
+    "removeOlderPoints": "",
+    "colors": [
+      "#60a5fa"
+    ],
+    "yAxisMin": "0",
+    "yAxisMax": "300"
+  },
+  {
+    "id": "refresh",
+    "type": "function",
+    "z": "flow1",
+    "name": "Atualizar SOE",
+    "x": 570,
+    "y": 380,
+    "outputs": 1,
+    "func": "return {topic:\"SELECT * FROM eventos ORDER BY id DESC LIMIT 20\"};",
+    "wires": [
+      [
+        "sqlquery"
+      ]
+    ]
+  },
+  {
+    "id": "sqlquery",
+    "type": "sqlite",
+    "z": "flow1",
+    "name": "Consultar SQLite",
+    "x": 790,
+    "y": 420,
+    "mydb": "db1",
+    "sqlquery": "msg.topic",
+    "sql": "",
+    "wires": [
+      [
+        "soe",
+        "debug"
+      ]
+    ]
+  },
+  {
+    "id": "panel",
+    "type": "ui-template",
+    "z": "flow1",
+    "name": "IHM IED",
+    "x": 1050,
+    "y": 100,
+    "group": "group1",
+    "page": "",
+    "ui": "",
+    "width": 12,
+    "height": 6,
+    "order": 1,
+    "format": "<template><div class=\"ied\"><div class=\"head\"><b>SPCS | IED-01</b><span :style=\"{color:online?'#4ade80':'#f87171'}\">{{online?'ONLINE':'SEM TELEMETRIA'}}</span></div><div class=\"tiles\"><div><small>CORRENTE MEDIDA</small><h1>{{data ? Number(data.corrente).toFixed(1) : '--'}} A</h1><div class=\"track\"><div :style=\"{width:percent+'%',background:color}\"></div></div><small>0 A · 51: 120 A · 50: 200 A · 300 A</small></div><div><small>DIAGRAMA UNIFILAR</small><svg viewBox=\"0 0 220 100\" style=\"height:100px;width:100%\"><path d=\"M30 10 H190 M110 10 V30 M110 65 V95\" stroke=\"#cbd5e1\" stroke-width=\"3\" fill=\"none\"/><rect x=\"94\" y=\"30\" width=\"32\" height=\"35\" :fill=\"data?(data.disjuntor52?'#dc2626':'#16a34a'):'#64748b'\"/><text x=\"140\" y=\"52\" fill=\"#e2e8f0\">52</text><path d=\"M110 95 l-5 -8 h10 z\" fill=\"#cbd5e1\"/></svg><b>{{data?(data.disjuntor52?'FECHADO':'ABERTO'):'--'}}</b></div></div><div class=\"tiles states\"><div>50<br><b :style=\"{color:data?.estado==='TRIP 50'?'#f87171':'#94a3b8'}\">{{data?(data.estado==='TRIP 50'?'TRIP':'NORMAL'):'--'}}</b></div><div>51<br><b :style=\"{color:data?.estado==='TRIP 51'?'#f87171':data?.estado==='PICKUP 51'?'#facc15':'#94a3b8'}\">{{data?(data.estado==='TRIP 51'?'TRIP':data.estado==='PICKUP 51'?'PICKUP':'NORMAL'):'--'}}</b></div><div>86<br><b :style=\"{color:data?.bloqueio86?'#f87171':'#4ade80'}\">{{data?(data.bloqueio86?'BLOQUEADO':'LIBERADO'):'--'}}</b></div></div></div></template>\n<script>export default {data(){return {data:null,last:0,now:Date.now(),timer:null}},computed:{online(){return this.last>0&&this.now-this.last<5000},percent(){return Math.max(0,Math.min(100,(this.data?.corrente||0)/3))},color(){return this.data?.corrente>=200?'#ef4444':this.data?.corrente>=120?'#eab308':'#22c55e'}},watch:{msg:{handler(m){if(m?.payload&&typeof m.payload.corrente==='number'){this.data=m.payload;this.last=Date.now();this.now=this.last}},immediate:true}},mounted(){this.timer=setInterval(()=>this.now=Date.now(),1000)},unmounted(){clearInterval(this.timer)}};</script>\n<style>.ied{background:#111827;color:#e2e8f0;padding:16px;border-radius:10px}.ied .head{display:flex;justify-content:space-between;margin-bottom:12px}.ied .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ied .tiles>div{background:#1e293b;padding:12px;border-radius:8px;text-align:center}.ied .states{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.ied h1{font-size:32px;margin:12px 0}.ied small{color:#94a3b8}.ied .track{height:12px;background:#334155;border-radius:8px;overflow:hidden;margin:12px 0}.ied .track>div{height:100%}</style>",
+    "storeOutMessages": true,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "soe",
+    "type": "ui-template",
+    "z": "flow1",
+    "name": "SOE SQLite",
+    "x": 1050,
+    "y": 420,
+    "group": "group1",
+    "page": "",
+    "ui": "",
+    "width": 12,
+    "height": 6,
+    "order": 3,
+    "format": "<template><div style=\"background:#111827;color:#e2e8f0;padding:12px;overflow:auto\"><b>SEQUENCIAL DE EVENTOS | SQLite</b><table style=\"width:100%;text-align:left;border-collapse:collapse;margin-top:12px\"><thead><tr><th>Horário (UTC)</th><th>Evento</th><th>Corrente</th></tr></thead><tbody><tr v-for=\"r in (Array.isArray(msg?.payload)?msg.payload:[])\" :key=\"r.id\"><td>{{r.horario}}</td><td :style=\"{color:r.evento?.includes('TRIP')?'#f87171':r.evento?.includes('PARTIDA')?'#facc15':'#e2e8f0'}\">{{r.evento}}</td><td>{{r.corrente}} A</td></tr></tbody></table></div></template>",
+    "storeOutMessages": true,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ]
+  }
+]
